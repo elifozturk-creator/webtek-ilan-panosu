@@ -195,3 +195,17 @@ footer {
   margin: 0;
   font-size: 0.95rem;
 }
+/* Adım 6: Süzgeç ve Arama */
+.suzgecler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.suzgecler div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1 1 220px;
+}

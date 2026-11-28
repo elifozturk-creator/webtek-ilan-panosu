@@ -1,4 +1,4 @@
-// app.js: ilanlar.json dosyasını okur ve ilanları kart olarak sayfaya basar.
+// app.js: ilanlar.json dosyasını okur, süzer ve ilanları kart olarak sayfaya basar.
 // Sayfayı Live Server ile açın. file:// ile açılan sayfada fetch çalışmaz.
 
 const ADRES = "ilanlar.json";
@@ -44,6 +44,24 @@ function ciz(liste) {
   else durum("veri", `${liste.length} ilan`);
 }
 
+// Alan ve arama ölçütlerini birlikte uygulayıp sonucu çizer.
+function suzVeCiz() {
+  const secilenAlan = $("#alan").value;
+  const aranan = $("#arama").value.trim().toLocaleLowerCase("tr");
+
+  const suzulen = ilanlar.filter((ilan) => {
+    const alanUygun = secilenAlan === "" || ilan.alan === secilenAlan;
+    const metin = `${ilan.pozisyon} ${ilan.firma}`.toLocaleLowerCase("tr");
+    const aramaUygun = aranan === "" || metin.includes(aranan);
+    return alanUygun && aramaUygun;
+  });
+
+  ciz(suzulen);
+}
+
+$("#alan").addEventListener("change", suzVeCiz);
+$("#arama").addEventListener("input", suzVeCiz);
+
 async function baslat() {
   durum("yukleniyor", "İlanlar yükleniyor…");
   try {
@@ -55,7 +73,7 @@ async function baslat() {
 
     ilanlar = await yanit.json();
 
-    ciz(ilanlar);
+    suzVeCiz();
   } catch (hata) {
     durum("hata", "İlanlar yüklenemedi: " + hata.message);
   }
