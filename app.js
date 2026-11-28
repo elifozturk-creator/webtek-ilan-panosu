@@ -1,12 +1,36 @@
-// app.js: ilanlar.json dosyasını okur, süzer ve ilanları kart olarak sayfaya basar.
+// app.js: ilanlar.json dosyasını okur, süzer, kartları basar ve başvuracaklarım listesini yönetir.
 // Sayfayı Live Server ile açın. file:// ile açılan sayfada fetch çalışmaz.
 
 const ADRES = "ilanlar.json";
+const DEPO_ANAHTARI = "basvuracaklarim";
 const $ = (secici) => document.querySelector(secici);
 
 const ALAN_ADI = { "on-yuz": "Ön yüz", "arka-uc": "Arka uç", veri: "Veri", sistem: "Sistem" };
 
 let ilanlar = [];
+let basvuracaklarim = listeyiOku();
+
+// localStorage'daki diziyi güvenli biçimde okur.
+function listeyiOku() {
+  try {
+    const kayit = localStorage.getItem(DEPO_ANAHTARI);
+    const dizi = kayit ? JSON.parse(kayit) : [];
+    return Array.isArray(dizi) ? dizi.map(Number) : [];
+  } catch (hata) {
+    console.error("Kayıtlı liste okunamadı:", hata);
+    return [];
+  }
+}
+
+// Listeyi localStorage'a kaydeder ve üstteki sayacı günceller.
+function listeyiKaydet() {
+  localStorage.setItem(DEPO_ANAHTARI, JSON.stringify(basvuracaklarim));
+  sayaciGuncelle();
+}
+
+function sayaciGuncelle() {
+  $("#liste-sayisi").textContent = `Başvuracaklarım: ${basvuracaklarim.length}`;
+}
 
 // Dört durum tek yerden yönetilir: yukleniyor, bos, hata, veri.
 function durum(tur, mesaj) {
@@ -33,7 +57,13 @@ function kart(ilan) {
   const aciklama = document.createElement("p");
   aciklama.textContent = ilan.aciklama;
 
-  li.append(baslik, firma, bilgi, aciklama);
+  const listedeMi = basvuracaklarim.includes(ilan.id);
+  const dugme = document.createElement("button");
+  dugme.type = "button";
+  dugme.className = listedeMi ? "basvur listede" : "basvur";
+  dugme.textContent = listedeMi ? "Listemden çıkar" : "Listeme ekle";
+
+  li.append(baslik, firma, bilgi, aciklama, dugme);
   return li;
 }
 
@@ -59,10 +89,29 @@ function suzVeCiz() {
   ciz(suzulen);
 }
 
+// Olay delegasyonu: tüm .basvur düğmeleri #ilanlar üzerindeki tek dinleyiciyle yönetilir.
+$("#ilanlar").addEventListener("click", (event) => {
+  const dugme = event.target.closest("button.basvur");
+  if (!dugme) return;
+
+  const kartOgesi = dugme.closest("li.kart");
+  const id = Number(kartOgesi.dataset.id);
+
+  if (basvuracaklarim.includes(id)) {
+    basvuracaklarim = basvuracaklarim.filter((kayitliId) => kayitliId !== id);
+  } else {
+    basvuracaklarim.push(id);
+  }
+
+  listeyiKaydet();
+  suzVeCiz();
+});
+
 $("#alan").addEventListener("change", suzVeCiz);
 $("#arama").addEventListener("input", suzVeCiz);
 
 async function baslat() {
+  sayaciGuncelle();
   durum("yukleniyor", "İlanlar yükleniyor…");
   try {
     const yanit = await fetch(ADRES);
